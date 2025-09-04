@@ -1,0 +1,43 @@
+-- Conectarse a la DB
+\c crypto_portfolio;
+
+-- Eliminar tabla anterior si existe
+DROP TABLE IF EXISTS portfolio;
+
+-- Crear tabla mejorada
+CREATE TABLE portfolio (
+    id SERIAL PRIMARY KEY,
+    coin VARCHAR(50) NOT NULL,
+    symbol VARCHAR(10) NOT NULL,
+    amount DECIMAL(20, 8) NOT NULL CHECK (amount > 0),
+    purchase_price DECIMAL(20, 2) NOT NULL CHECK (purchase_price > 0),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Crear índices para mejorar performance
+CREATE INDEX idx_portfolio_symbol ON portfolio(symbol);
+CREATE INDEX idx_portfolio_created_at ON portfolio(created_at DESC);
+
+-- Función para actualizar updated_at automáticamente
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = CURRENT_TIMESTAMP;
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+-- Trigger para actualizar updated_at
+CREATE TRIGGER update_portfolio_updated_at 
+    BEFORE UPDATE ON portfolio 
+    FOR EACH ROW 
+    EXECUTE FUNCTION update_updated_at_column();
+
+-- Insertar datos de ejemplo mejorados
+INSERT INTO portfolio (coin, symbol, amount, purchase_price) VALUES 
+('bitcoin', 'BTC', 0.5, 30000),
+('ethereum', 'ETH', 5.5, 1800),
+('cardano', 'ADA', 1000, 0.45),
+('polkadot', 'DOT', 100, 15.50),
+('chainlink', 'LINK', 50, 12.75);
